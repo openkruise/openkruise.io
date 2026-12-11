@@ -21,8 +21,8 @@ Key characteristics:
 1. The `SandboxSet` used to provide sandboxes must enable the `csi` and `agent-runtime` runtimes. For details on runtime injection, see [Runtime Injection](./runtime-injection.md).
 2. One or more PVs must already exist in the cluster and be accessible from the sandbox nodes.
 3. If your CSI driver requires credentials, the corresponding Secret must be created in advance and referenced by the PV.
-4. To use `/volumes` endpoints, deploy a `sandbox-manager` build that includes [E2B volume API support](https://github.com/openkruise/agents/pull/1305) and enable `--e2b-enable-volume-api` (default: `false`). Otherwise these endpoints return `404`. This flag does not disable the mount interfaces.
-5. For E2B examples, configure `E2B_API_URL`, `E2B_SANDBOX_URL`, and `E2B_API_KEY` as described in [E2B SDK Integration](./e2b-client.md). `E2B_API_URL` must be the control-plane base URL. Use a Python `e2b` SDK version that exposes `Volume` and supports `Sandbox.create(volume_mounts=...)`; the SDK reads these connection settings from the environment. Kubernetes examples use `default`; E2B volume operations use the API key team's namespace (the manager's system namespace for admin-team keys). Adjust the Kubernetes examples to that namespace when sharing volumes with E2B.
+4. The [E2B volume API](https://github.com/openkruise/agents/pull/1305) (`/volumes`) is supported starting with OpenKruise Agents v0.7.0. Enable `--e2b-enable-volume-api` in `sandbox-manager` (default: `false`); otherwise these endpoints return `404`. This flag does not disable the mount interfaces.
+5. For E2B examples, configure environment variables such as `E2B_API_KEY` as described in [E2B SDK Integration](./e2b-client.md). Kubernetes examples use `default`; E2B volume operations use the API key team's namespace (the manager's system namespace for admin-team keys). Adjust the Kubernetes examples to that namespace when sharing volumes with E2B.
 
 ## Enable Mount Capability in SandboxSet
 
@@ -177,7 +177,7 @@ The StorageClass annotations provide Kruise-specific defaults without changing t
 | --- | --- | --- |
 | `x-e2b-kruise-volume-storage-class` | StorageClass name | Use the class marked with the Kruise default-class annotation |
 | `x-e2b-kruise-volume-size` | Positive Kubernetes storage quantity | Use the selected class's default-size annotation |
-| `x-e2b-kruise-volume-access-mode` | PVC access mode | Use the selected class's default-access-mode annotation |
+| `x-e2b-kruise-volume-access-mode` | PVC access mode: `ReadWriteOnce`, `ReadOnlyMany`, `ReadWriteMany`, or `ReadWriteOncePod` | Use the selected class's default-access-mode annotation |
 | `x-e2b-kruise-volume-wait-success-seconds` | Integer binding timeout, in seconds | `60`; non-positive values also use `60` |
 
 Pass Kruise's custom headers through the SDK's `api_headers` parameter. For example, create a different volume with explicit options:
@@ -287,7 +287,7 @@ sbx = Sandbox.create(template="shared-storage-template", timeout=300, metadata={
 | `mountPath` | String | Mount target path in the container | Yes |
 | `subPath` | String | Sub-directory within the persistent volume | No |
 | `readOnly` | Boolean | Whether to mount read-only; defaults to `false` | No |
-| `attributes` | String map | Provider-specific volume attributes; `path`, `authType`, and `csi.storage.k8s.io/*` keys are reserved | No |
+| `attributes` | String map | Provider-specific volume attributes. You cannot set `path`, `authType`, or any attribute key starting with `csi.storage.k8s.io/` in `attributes`. | No |
 
 Do not put credentials in `attributes`: these values are persisted in sandbox annotations. Use the CSI driver's Secret references instead.
 

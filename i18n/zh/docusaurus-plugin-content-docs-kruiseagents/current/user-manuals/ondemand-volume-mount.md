@@ -21,8 +21,8 @@ import TabItem from '@theme/TabItem';
 1. 提供沙箱的 `SandboxSet` 必须启用 `csi` 和 `agent-runtime` 运行时。运行时注入的详细说明请参考 [Runtime Injection](./runtime-injection.md)。
 2. 集群中必须已存在一个或多个 PV，并且沙箱所在节点可以访问这些 PV。
 3. 如果你的 CSI 驱动需要凭证，请提前创建对应的 Secret 并在 PV 中引用。
-4. 使用 `/volumes` 接口时，需要部署包含 [E2B 卷 API 支持](https://github.com/openkruise/agents/pull/1305)的 `sandbox-manager` 版本，并启用 `--e2b-enable-volume-api`（默认为 `false`），否则这些接口返回 `404`。此开关不影响挂载接口。
-5. E2B 示例需要按照 [E2B SDK 集成](./e2b-client.md)配置 `E2B_API_URL`、`E2B_SANDBOX_URL` 和 `E2B_API_KEY`。`E2B_API_URL` 必须是控制面基础 URL。请使用提供 `Volume` 并支持 `Sandbox.create(volume_mounts=...)` 的 Python `e2b` SDK 版本；SDK 会从环境变量读取这些连接配置。Kubernetes 示例使用 `default`；E2B 卷操作使用 API key 所属团队的命名空间（管理员团队 key 使用管理器的系统命名空间）。与 E2B 共享卷时，请将 Kubernetes 示例调整为对应命名空间。
+4. [E2B 卷 API](https://github.com/openkruise/agents/pull/1305)（`/volumes`）从 OpenKruise Agents v0.7.0 起支持。需要在 `sandbox-manager` 中启用 `--e2b-enable-volume-api`（默认为 `false`），否则这些接口返回 `404`。此开关不影响挂载接口。
+5. E2B 示例需要按照 [E2B SDK 集成](./e2b-client.md)配置 `E2B_API_KEY` 等环境变量。Kubernetes 示例使用 `default`；E2B 卷操作使用 API key 所属团队的命名空间（管理员团队 key 使用管理器的系统命名空间）。与 E2B 共享卷时，请将 Kubernetes 示例调整为对应命名空间。
 
 ## 在 SandboxSet 中开启挂载能力
 
@@ -177,7 +177,7 @@ StorageClass 标注提供 Kruise 专有的默认参数，不改变标准请求�
 | --- | --- | --- |
 | `x-e2b-kruise-volume-storage-class` | StorageClass 名称 | 使用带有 Kruise 默认类标注的类 |
 | `x-e2b-kruise-volume-size` | 正数 Kubernetes 存储 quantity | 使用所选类的默认大小标注 |
-| `x-e2b-kruise-volume-access-mode` | PVC 访问模式 | 使用所选类的默认访问模式标注 |
+| `x-e2b-kruise-volume-access-mode` | PVC 访问模式：`ReadWriteOnce`、`ReadOnlyMany`、`ReadWriteMany` 或 `ReadWriteOncePod` | 使用所选类的默认访问模式标注 |
 | `x-e2b-kruise-volume-wait-success-seconds` | 整数绑定超时时间，单位为秒 | `60`；非正数也使用 `60` |
 
 通过 SDK 的 `api_headers` 参数传入 Kruise 自定义请求头。例如，显式指定参数创建另一个卷：
@@ -287,7 +287,7 @@ sbx = Sandbox.create(template="shared-storage-template", timeout=300, metadata={
 | `mountPath` | String | 容器内挂载目标路径 | 是 |
 | `subPath` | String | 持久卷内的子目录 | 否 |
 | `readOnly` | Boolean | 是否以只读方式挂载，默认为 `false` | 否 |
-| `attributes` | String map | 存储提供商专有的卷属性；`path`、`authType` 和 `csi.storage.k8s.io/*` 为保留键 | 否 |
+| `attributes` | String map | 存储提供商专有的卷属性。不能在 `attributes` 中设置 `path`、`authType` 或任何以 `csi.storage.k8s.io/` 开头的属性键。 | 否 |
 
 不要将凭证放入 `attributes`：这些值会持久化到沙箱标注中。请改用 CSI 驱动的 Secret 引用。
 
