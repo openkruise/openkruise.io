@@ -82,4 +82,4 @@ OpenKruise Agents 提供了兼容E2B协议的API.
 | 快照管理   | snapshots                                              | 完全兼容   | 具体快照效果依赖于 Checkpoint 实现                   |
 | 模板管理   |                                                        | 部分兼容   | 模板读操作已支持， 模板写操作推荐使用容器镜像来替代               |
 | API密钥管理 | teams, api-keys                                        | 完全兼容   | OpenKruise Agents 扩展：基于团队的多租户 API 密钥管理     |
-| 卷管理    | volumes                                                | 不支持    | 持久化卷管理待实现                                 |
+| 卷管理    | volumes                                                | 部分兼容   | 从 OpenKruise Agents v0.7.0 起支持。创建、列举、查询、连接和删除需要启用 `--e2b-enable-volume-api`；卷名称对应 PVC 名称，ID 对应 PV 名称。参见[按需挂载存储卷](./user-manuals/ondemand-volume-mount.md)。 |
