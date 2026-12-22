@@ -89,6 +89,7 @@ type RollingUpdateStatefulSetStrategy struct {
     // 会保证发布过程中最多有多少个游戏服处于不可用状态，默认值为 1。
     // 支持设置百分比，比如：20%，意味着最多有20%个游戏服处于不可用状态。
     MaxUnavailable *intstr.IntOrString `json:"maxUnavailable,omitempty"`
+    CompletionPolicy *UpdateCompletionPolicy `json:"completionPolicy,omitempty"`
 
     // 表明游戏服更新的方式。可选择ReCreate / InPlaceIfPossible / InPlaceOnly。默认为ReCreate。
     PodUpdatePolicy kruiseV1beta1.PodUpdateStrategyType `json:"podUpdatePolicy,omitempty"`
@@ -101,6 +102,17 @@ type RollingUpdateStatefulSetStrategy struct {
 	
     // 游戏服在更新后多久被视为准备就绪，默认为0，最大值为300。
     MinReadySeconds *int32 `json:"minReadySeconds,omitempty"`
+}
+
+type UpdateCompletionPolicy struct {
+    ObservationWindowSeconds *int32 `json:"observationWindowSeconds,omitempty"`
+    ServiceQualities []ServiceQualityCompletionCondition `json:"serviceQualities"`
+}
+
+type ServiceQualityCompletionCondition struct {
+    Name string `json:"name"`
+    State bool `json:"state"`
+    Result string `json:"result,omitempty"`
 }
 
 type InPlaceUpdateStrategy struct {
@@ -228,6 +240,8 @@ type GameServerSetStatus struct {
 
     // 已更新并Ready的游戏服数目
     UpdatedReadyReplicas    int32  `json:"updatedReadyReplicas,omitempty"`
+    UpdateProgress *GameServerSetUpdateProgress `json:"updateProgress,omitempty"`
+    Conditions []metav1.Condition `json:"conditions,omitempty"`
 
     // 处于Maintaining状态的游戏服数目
     MaintainingReplicas     *int32 `json:"maintainingReplicas,omitempty"`
@@ -240,6 +254,13 @@ type GameServerSetStatus struct {
 
     // LabelSelector 是标签选择器，用于查询应与 HPA 使用的副本数相匹配的游戏服。
     LabelSelector string `json:"labelSelector,omitempty"`
+}
+
+type GameServerSetUpdateProgress struct {
+    UpdateGeneration int64 `json:"updateGeneration"`
+    CompletedReplicas int32 `json:"completedReplicas,omitempty"`
+    PendingCompletionReplicas int32 `json:"pendingCompletionReplicas,omitempty"`
+    StartedAt metav1.Time `json:"startedAt"`
 }
 ```
 

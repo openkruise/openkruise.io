@@ -24,10 +24,12 @@ OpenKruiseGame supports the following network plugins:
 - AlibabaCloud-AutoNLBs-V3
 - Volcengine-CLB
 - AmazonWebServices-NLB
+- AmazonWebServices-GlobalAcceleratorCustomRouting
 - TencentCloud-CLB
 - JdCloud-NLB
 - JdCloud-EIP
 - HwCloud-ELB
+- HwCloud-Multi-ELBs
 
 ---
 ### Kubernetes-HostPort
@@ -649,6 +651,18 @@ PortProtocols
 - Meaning: the ports in the pod to be exposed and the protocols. You can specify multiple ports and protocols.
 - Value: in the format of port1/protocol1,port2/protocol2,... The protocol names must be in uppercase letters.
 - Configuration change supported or not: yes.
+
+TCPSSL
+
+- Meaning: Whether to enable TCPSSL listeners for all TCP ports.
+- Format: `true` or `false`
+- Whether to support changes: Yes
+
+CertId
+
+- Meaning: Server certificate ID. Required when TCPSSL is enabled.
+- Format: String
+- Whether to support changes: Yes
 
 Fixed
 
@@ -1318,12 +1332,19 @@ An enhanced version of AutoNLBs with stateful resource management. The plugin di
 3. Security protection type configuration
 4. Configurable NLB/EIP retention policy on GameServerSet deletion
 
+Install the NLB and EIP operators and their CRDs.
+
 #### Network parameters
 
 EipIspTypes
 - Meaning: EIP ISP line types for multi-line access.
 - Format: Comma-separated list. Supported values: BGP, BGP_PRO, ChinaTelecom, ChinaUnicom, ChinaMobile, etc.
 - Whether to support changes: No
+
+EipBandwidth
+- Meaning: Bandwidth of newly allocated EIPs in Mbps.
+- Format: String, e.g. `"20"`. Defaults to `"5"`.
+- Whether to support changes: Does not affect existing EIPs.
 
 MinPort
 - Meaning: Starting port number for NLB instance listener.
@@ -1938,6 +1959,73 @@ EOF
 
 ---
 
+### AmazonWebServices-GlobalAcceleratorCustomRouting
+
+#### Plugin name
+
+`AmazonWebServices-GlobalAcceleratorCustomRouting`
+
+#### Cloud Provider
+
+AmazonWebServices
+
+#### Plugin description
+
+OKG allows traffic to a Pod IP and game port through an existing AWS Global Accelerator custom routing endpoint group. On Pod deletion, OKG denies traffic to that destination. Create the accelerator, listener, endpoint group and subnet endpoints first. Use a dedicated endpoint group because startup cleanup can revoke access to destinations without a matching live Pod.
+
+#### Network parameters
+
+CustomRoutingEndpointGroupArn
+- Meaning: ARN of the Global Accelerator custom routing endpoint group.
+- Format: Required string.
+
+EndpointId
+- Meaning: Subnet ID for a single subnet.
+- Format: `subnet-aaa`
+
+EndpointIds
+- Meaning: Subnet IDs and CIDRs. Use instead of `EndpointId` for multiple subnets. The Pod IP must match a listed subnet.
+- Format: `subnet-aaa=10.0.1.0/24,subnet-bbb=10.0.2.0/24`
+
+GamePort
+- Meaning: Game server port in the endpoint group.
+- Format: Integer, e.g. `7777`.
+
+Protocol
+- Meaning: Game server protocol.
+- Format: `UDP` (default), `TCP` or `TCPUDP`.
+
+#### Plugin configuration
+
+Set `enable = true` under `[aws]` in the `config.toml` entry of the `kruise-game-manager-config` ConfigMap. Grant the controller [Global Accelerator IAM permissions](https://github.com/openkruise/kruise-game/blob/v1.2.0/cloudprovider/amazonswebservices/README-globalaccelerator-customrouting.md) and restart the controller.
+
+#### Example
+
+```yaml
+apiVersion: game.kruise.io/v1alpha1
+kind: GameServerSet
+metadata:
+  name: game
+spec:
+  replicas: 1
+  gameServerTemplate:
+    spec:
+      containers:
+        - name: game
+          image: example.com/game:v1
+  network:
+    networkType: AmazonWebServices-GlobalAcceleratorCustomRouting
+    networkConf:
+      - name: CustomRoutingEndpointGroupArn
+        value: "arn:aws:globalaccelerator::123456789012:accelerator/abcd1234/listener/5678/endpoint-group/9012"
+      - name: EndpointId
+        value: "subnet-0a1b2c3d"
+      - name: GamePort
+        value: "7777"
+      - name: Protocol
+        value: "UDP"
+```
+
 ### TencentCloud-CLB
 
 #### Plugin name
@@ -2250,6 +2338,69 @@ networkStatus:
 ```
 
 ---
+
+### HwCloud-Multi-ELBs
+
+#### Plugin name
+
+`HwCloud-Multi-ELBs`
+
+#### Cloud Provider
+
+HwCloud
+
+#### Plugin description
+
+HwCloud-Multi-ELBs exposes a game server through multiple Huawei Cloud ELB instances. OKG creates one Service per selected ELB.
+
+#### Network parameters
+
+ElbIdNames
+- Meaning: ELB instance IDs and names. Each name must have the same number of instances.
+- Format: `elbId1/name1,elbId2/name2`
+
+PortProtocols
+- Meaning: Ports and protocols exposed by the Pod.
+- Format: `port1/protocol1,port2/protocol2`
+
+#### Plugin configuration
+
+To enable Huawei Cloud, set `enable = true` under `[hwcloud]` in `kruise-game-manager-config` and restart the controller. When upgrading a custom `config.toml`, keep `[hwcloud.elb]` and configure both CCE ranges below. The provider validates all three ranges even if you use only one ELB plugin.
+
+```toml
+[hwcloud.cce.elb]
+min_port = 32768
+max_port = 65535
+block_ports = []
+
+[hwcloud.cce.multi-elb]
+min_port = 32700
+max_port = 65535
+block_ports = []
+```
+
+#### Example
+
+```yaml
+apiVersion: game.kruise.io/v1alpha1
+kind: GameServerSet
+metadata:
+  name: game
+spec:
+  replicas: 1
+  gameServerTemplate:
+    spec:
+      containers:
+        - name: game
+          image: example.com/game:v1
+  network:
+    networkType: HwCloud-Multi-ELBs
+    networkConf:
+      - name: ElbIdNames
+        value: "elb-aaa/line-a,elb-bbb/line-b"
+      - name: PortProtocols
+        value: "7777/UDP"
+```
 
 ### HwCloud-ELB
 

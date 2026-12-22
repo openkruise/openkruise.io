@@ -104,6 +104,7 @@ type RollingUpdateStatefulSetStrategy struct {
     // Defaults to 1.
     // +optional
     MaxUnavailable *intstr.IntOrString `json:"maxUnavailable,omitempty"`
+    CompletionPolicy *UpdateCompletionPolicy `json:"completionPolicy,omitempty"`
     
     // PodUpdatePolicy indicates how pods should be updated
     // Default value is "ReCreate"
@@ -132,6 +133,17 @@ type RollingUpdateStatefulSetStrategy struct {
     // Default value is 0, max is 300.
     // +optional
     MinReadySeconds *int32 `json:"minReadySeconds,omitempty"`
+}
+
+type UpdateCompletionPolicy struct {
+    ObservationWindowSeconds *int32 `json:"observationWindowSeconds,omitempty"`
+    ServiceQualities []ServiceQualityCompletionCondition `json:"serviceQualities"`
+}
+
+type ServiceQualityCompletionCondition struct {
+    Name string `json:"name"`
+    State bool `json:"state"`
+    Result string `json:"result,omitempty"`
 }
 
 type InPlaceUpdateStrategy struct {
@@ -269,6 +281,8 @@ type GameServerSetStatus struct {
 
     // The number of game servers that have been updated and are ready.
     UpdatedReadyReplicas    int32  `json:"updatedReadyReplicas,omitempty"`
+    UpdateProgress *GameServerSetUpdateProgress `json:"updateProgress,omitempty"`
+    Conditions []metav1.Condition `json:"conditions,omitempty"`
 
     // The number of game servers that are in Maintaining state.
     MaintainingReplicas     *int32 `json:"maintainingReplicas,omitempty"`
@@ -281,6 +295,13 @@ type GameServerSetStatus struct {
 
     // The label selector used to query game servers that should match the replica count used by HPA.
     LabelSelector string `json:"labelSelector,omitempty"`
+}
+
+type GameServerSetUpdateProgress struct {
+    UpdateGeneration int64 `json:"updateGeneration"`
+    CompletedReplicas int32 `json:"completedReplicas,omitempty"`
+    PendingCompletionReplicas int32 `json:"pendingCompletionReplicas,omitempty"`
+    StartedAt metav1.Time `json:"startedAt"`
 }
 
 ```

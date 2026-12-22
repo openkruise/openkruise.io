@@ -18,7 +18,7 @@ index-offset-scheduler是一个自定义的kubernetes调度器。它可以让属
 ### 安装
 
 ```
-helm upgrade kruise-game openkruise/kruise-game --version 1.0.0 --set indexOffsetScheduler.enabled=true
+helm upgrade kruise-game openkruise/kruise-game --version 1.2.0 --set indexOffsetScheduler.enabled=true
 ```
 
 ### 更多信息
