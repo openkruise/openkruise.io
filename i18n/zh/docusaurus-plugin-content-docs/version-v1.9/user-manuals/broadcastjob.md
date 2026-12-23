@@ -58,9 +58,9 @@ import TabItem from '@theme/TabItem';
 
 #### 重启限制
 
-- `RestartLimit`（重启限制）指定标记 pod 失败前的重试次数。
-  目前，重试次数定义为由 Pod 内所有容器的重启次数 [ContainerStatus.RestartCount](https://github.com/kruiseio/kruise/blob/d61c12451d6a662736c4cfc48682fa75c73adcbc/vendor/k8s.io/api/core/v1/types.go#L2314)之和。 
-  如果该值超过 `RestartLimit`（重启限制），该任务将被标记为为失败，所有正在运行的 Pod 将被删除。如果未设置 `RestartLimit`  未设置，则不执行限制。
+- `RestartLimit`（重启限制）指定每个 Pod 在被标记为失败之前允许的容器重启次数。
+  它只对 `restartPolicy: OnFailure` 的 Pod 生效，按该 Pod 内所有容器的 [ContainerStatus.RestartCount](https://github.com/kubernetes/api/blob/master/core/v1/types.go) 之和计算。
+  默认值为 0，即第一次重启就会将 Pod 标记为失败。之后任务如何处理取决于 `FailurePolicy` 的类型。
 
 ## 例子
 

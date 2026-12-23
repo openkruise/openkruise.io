@@ -76,13 +76,11 @@ added node in the cluster, he can deploy a BroadcastJob with `Never` policy.
 
 #### RestartLimit
 
-- `RestartLimit` specifies the number of retries before marking the pod failed.
-  Currently, the number of retries are defined as the aggregated number of restart
-  counts across all Pods created by the job, i.e., the sum of the
-  [ContainerStatus.RestartCount](https://github.com/kruiseio/kruise/blob/d61c12451d6a662736c4cfc48682fa75c73adcbc/vendor/k8s.io/api/core/v1/types.go#L2314)
-  for all containers in every Pod.  If this value exceeds `RestartLimit`, the job is marked
-  as Failed and all running Pods are deleted. No limit is enforced if `RestartLimit` is
-  not set.
+- `RestartLimit` is the number of container restarts allowed per Pod before the Pod is marked as failed.
+  It only applies to Pods with `restartPolicy: OnFailure`, and counts the sum of
+  [ContainerStatus.RestartCount](https://github.com/kubernetes/api/blob/master/core/v1/types.go)
+  for all containers in the Pod. It defaults to 0, so the first restart marks the Pod as failed.
+  What happens to the job then depends on the `FailurePolicy` type.
 
 ## Examples
 
