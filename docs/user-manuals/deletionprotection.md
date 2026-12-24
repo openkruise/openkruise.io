@@ -28,6 +28,9 @@ The resources supported and the cascading judgment relationship:
 | `StatefulSet`               | apps.kruise.io         | v1alpha1, v1beta1  | whether the replicas is 0                          |
 | `UnitedDeployment`          | apps.kruise.io         | v1alpha1           | whether the replicas is 0                          |
 
+`Cascading` for `CustomResourceDefinition` also needs the `DeletionProtectionForCRDCascadingGate` feature-gate, which is disabled by default.
+Without it, a CRD labelled `Cascading` cannot be deleted, even if it has no CRs.
+
 ## Deletion Protection of service and ingress
 
 **FEATURE STATE:** Kruise v1.6.0

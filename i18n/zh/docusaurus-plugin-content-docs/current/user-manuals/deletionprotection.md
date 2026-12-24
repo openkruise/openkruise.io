@@ -27,6 +27,9 @@ title: Deletion Protection
 | `StatefulSet`               | apps.kruise.io         | v1alpha1, v1beta1  | replicas 是否为 0                   |
 | `UnitedDeployment`          | apps.kruise.io         | v1alpha1           | replicas 是否为 0                   |
 
+`CustomResourceDefinition` 使用 `Cascading` 时，还需要启用 `DeletionProtectionForCRDCascadingGate` feature-gate（默认关闭）。
+如果未启用，带有 `Cascading` 标签的 CRD 即使没有任何 CR 也无法被删除。
+
 ## 支持 Service、Ingress 资源
 
 **FEATURE STATE:** Kruise v1.6.0
