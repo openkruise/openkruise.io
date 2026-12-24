@@ -28,8 +28,8 @@ OKG 会集成不同云提供商的不同网络插件，用户可通过GameServer
 - TencentCloud-CLB
 - JdCloud-NLB
 - JdCloud-EIP
-- HwCloud-ELB
 - HwCloud-Multi-ELBs
+- HwCloud-ELB
 
 ---
 ### Kubernetes-HostPort
@@ -2023,6 +2023,12 @@ Protocol
 - 含义：游戏服端口协议。
 - 格式：`UDP`（默认）、`TCP` 或 `TCPUDP`。
 
+Region
+- 含义：Global Accelerator API 客户端使用的 AWS 区域。
+- 格式：字符串，默认 `us-west-2`。
+
+Global Accelerator 在创建终端节点组时生成端口映射，设置 `Fixed` 不会改变这些映射。
+
 #### 插件配置
 
 在 `kruise-game-manager-config` ConfigMap 的 `config.toml` 中，将 `[aws]` 下的 `enable` 设为 `true`。为控制器配置 [Global Accelerator IAM 权限](https://github.com/openkruise/kruise-game/blob/v1.2.0/cloudprovider/amazonswebservices/README-globalaccelerator-customrouting.zh_CN.md)，然后重启控制器。
@@ -2386,6 +2392,42 @@ ElbIdNames
 PortProtocols
 - 含义：Pod 暴露的端口及协议。
 - 格式：`port1/protocol1,port2/protocol2`
+
+Fixed
+- 含义：同名 Pod 重建时保留 ELB 和端口映射。
+- 格式：`true` 或 `false`，默认 `false`。
+
+ExternalTrafficPolicyType
+- 含义：生成的 Service 的外部流量策略。
+- 格式：`Cluster`（默认）或 `Local`。
+
+AllocateLoadBalancerNodePorts
+- 含义：是否为 LoadBalancer Service 分配 NodePort。
+- 格式：`true` 或 `false`，默认 `false`。
+
+AllocatePolicy
+- 含义：为新的端口分配选择 ELB 实例组。
+- 格式：`default` 选择首个空闲端口足够的组，`balanced` 选择空闲端口最多的组。默认 `default`。
+
+ElbClass
+- 含义：传给华为云 CCM 的 ELB 类型。
+- 格式：字符串，默认 `performance`（独享型 ELB）。
+
+ReadinessGate
+- 含义：为 Pod 添加 ELB 后端健康状态的就绪门控。适用于 CCE Turbo 直通独享型 ELB 的场景。
+- 格式：`true` 或 `false`，默认 `false`。
+
+LBHealthCheckFlag
+- 含义：是否开启 ELB 健康检查。
+- 格式：`on`（默认）或 `off`。
+
+LBHealthCheckConfig
+- 含义：在 LBHealthCheckFlag 为 on 时使用的健康检查配置。每项的 `pod_target_port` 必须匹配 `PortProtocols` 中的端口和协议，OKG 会将其转换为分配到的 Service 端口。
+- 格式：JSON 数组字符串，例如 `[{"pod_target_port":"TCP:7777","protocol":"tcp"}]`。
+
+UserDefine
+- 含义：附加到 Service 的华为云 CCM 注解。OKG 会跳过受保护的注解键。
+- 格式：JSON 对象字符串，键和值均为字符串。
 
 #### 插件配置
 

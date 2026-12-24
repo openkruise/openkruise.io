@@ -28,8 +28,8 @@ OpenKruiseGame supports the following network plugins:
 - TencentCloud-CLB
 - JdCloud-NLB
 - JdCloud-EIP
-- HwCloud-ELB
 - HwCloud-Multi-ELBs
+- HwCloud-ELB
 
 ---
 ### Kubernetes-HostPort
@@ -655,14 +655,14 @@ PortProtocols
 TCPSSL
 
 - Meaning: Whether to enable TCPSSL listeners for all TCP ports.
-- Format: `true` or `false`
-- Whether to support changes: Yes
+- Value: `true` or `false`
+- Configuration change supported or not: yes.
 
 CertId
 
 - Meaning: Server certificate ID. Required when TCPSSL is enabled.
-- Format: String
-- Whether to support changes: Yes
+- Value: String
+- Configuration change supported or not: yes.
 
 Fixed
 
@@ -1995,6 +1995,12 @@ Protocol
 - Meaning: Game server protocol.
 - Format: `UDP` (default), `TCP` or `TCPUDP`.
 
+Region
+- Meaning: AWS region for the Global Accelerator API client.
+- Format: String. Defaults to `us-west-2`.
+
+Global Accelerator generates port mappings when the endpoint group is created. The plugin ignores `Fixed`.
+
 #### Plugin configuration
 
 Set `enable = true` under `[aws]` in the `config.toml` entry of the `kruise-game-manager-config` ConfigMap. Grant the controller [Global Accelerator IAM permissions](https://github.com/openkruise/kruise-game/blob/v1.2.0/cloudprovider/amazonswebservices/README-globalaccelerator-customrouting.md) and restart the controller.
@@ -2362,6 +2368,42 @@ ElbIdNames
 PortProtocols
 - Meaning: Ports and protocols exposed by the Pod.
 - Format: `port1/protocol1,port2/protocol2`
+
+Fixed
+- Meaning: Keep the ELB and port mappings when a Pod with the same name is recreated.
+- Format: `true` or `false`. Defaults to `false`.
+
+ExternalTrafficPolicyType
+- Meaning: External traffic policy for the generated Service.
+- Format: `Cluster` (default) or `Local`.
+
+AllocateLoadBalancerNodePorts
+- Meaning: Allocate NodePorts for the LoadBalancer Service.
+- Format: `true` or `false`. Defaults to `false`.
+
+AllocatePolicy
+- Meaning: Select an ELB group for a new allocation.
+- Format: `default` selects the first group with enough free ports. `balanced` selects the group with the most free ports. Defaults to `default`.
+
+ElbClass
+- Meaning: ELB class passed to Huawei Cloud CCM.
+- Format: String. Defaults to `performance` (dedicated ELB).
+
+ReadinessGate
+- Meaning: Add Pod readiness gates for ELB target health. Applies to CCE Turbo passthrough with dedicated ELBs.
+- Format: `true` or `false`. Defaults to `false`.
+
+LBHealthCheckFlag
+- Meaning: Enable ELB health checks.
+- Format: `on` (default) or `off`.
+
+LBHealthCheckConfig
+- Meaning: ELB health check settings used when LBHealthCheckFlag is on. Each entry must specify a `pod_target_port` that matches a port and protocol in `PortProtocols`. OKG resolves it to the allocated Service port.
+- Format: JSON array as a string, e.g. `[{"pod_target_port":"TCP:7777","protocol":"tcp"}]`.
+
+UserDefine
+- Meaning: Additional Huawei Cloud CCM Service annotations. OKG skips protected annotation keys.
+- Format: JSON object as a string with string keys and values.
 
 #### Plugin configuration
 
