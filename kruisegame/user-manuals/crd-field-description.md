@@ -132,6 +132,28 @@ type RollingUpdateStatefulSetStrategy struct {
     // Default value is 0, max is 300.
     // +optional
     MinReadySeconds *int32 `json:"minReadySeconds,omitempty"`
+
+    // CompletionPolicy controls when the rollout can proceed based on ServiceQuality observations. Optional.
+    CompletionPolicy *UpdateCompletionPolicy `json:"completionPolicy,omitempty"`
+}
+
+type UpdateCompletionPolicy struct {
+    // ObservationWindowSeconds sets the wait time in seconds before accepting matching conditions that have remained unchanged.
+    // Timing starts once the controller observes that the Pod update is complete and the probed container has started.
+    // If omitted, the window is calculated from probe settings. Fresh matching results may pass earlier.
+    // All conditions must still match when the window expires. If specified, the minimum is 1.
+    ObservationWindowSeconds *int32 `json:"observationWindowSeconds,omitempty"`
+    // ServiceQualities lists the conditions that must all match. At least one condition is required.
+    ServiceQualities []ServiceQualityCompletionCondition `json:"serviceQualities"`
+}
+
+type ServiceQualityCompletionCondition struct {
+    // Name identifies a probe defined in spec.serviceQualities.
+    Name string `json:"name"`
+    // State specifies the required probe condition status. true matches True and false matches False.
+    State bool `json:"state"`
+    // Result specifies the expected probe output. If omitted, only State is checked.
+    Result string `json:"result,omitempty"`
 }
 
 type InPlaceUpdateStrategy struct {
@@ -281,6 +303,23 @@ type GameServerSetStatus struct {
 
     // The label selector used to query game servers that should match the replica count used by HPA.
     LabelSelector string `json:"labelSelector,omitempty"`
+
+    // UpdateProgress tracks the latest rollout controlled by ServiceQuality. Optional.
+    UpdateProgress *GameServerSetUpdateProgress `json:"updateProgress,omitempty"`
+
+    // Conditions describe the current update state. Optional.
+    Conditions []metav1.Condition `json:"conditions,omitempty"`
+}
+
+type GameServerSetUpdateProgress struct {
+    // UpdateGeneration is the GameServerSet generation that started this update.
+    UpdateGeneration int64 `json:"updateGeneration"`
+    // CompletedReplicas counts updated replicas that met the required ServiceQuality conditions.
+    CompletedReplicas int32 `json:"completedReplicas,omitempty"`
+    // PendingCompletionReplicas counts replicas released for update that have yet to meet the required ServiceQuality conditions.
+    PendingCompletionReplicas int32 `json:"pendingCompletionReplicas,omitempty"`
+    // StartedAt is when the controller recorded the start of this update.
+    StartedAt metav1.Time `json:"startedAt"`
 }
 
 ```

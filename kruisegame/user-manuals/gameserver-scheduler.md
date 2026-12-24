@@ -18,7 +18,7 @@ The default k8s scheduler will ensure that pods are distributed as evenly as pos
 ### Install
 
 ```
-helm upgrade kruise-game openkruise/kruise-game --version 1.0.0 --set indexOffsetScheduler.enabled=true
+helm upgrade kruise-game openkruise/kruise-game --version 1.2.0 --set indexOffsetScheduler.enabled=true
 ```
 
 ### Get More

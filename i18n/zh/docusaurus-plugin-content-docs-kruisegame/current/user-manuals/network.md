@@ -24,9 +24,11 @@ OKG 会集成不同云提供商的不同网络插件，用户可通过GameServer
 - AlibabaCloud-AutoNLBs-V3
 - Volcengine-CLB
 - AmazonWebServices-NLB
+- AmazonWebServices-GlobalAcceleratorCustomRouting
 - TencentCloud-CLB
 - JdCloud-NLB
 - JdCloud-EIP
+- HwCloud-Multi-ELBs
 - HwCloud-ELB
 
 ---
@@ -649,6 +651,18 @@ PortProtocols
 
 - 含义：pod暴露的端口及协议，支持填写多个端口/协议
 - 格式：port1/protocol1,port2/protocol2,...（协议需大写）
+- 是否支持变更：支持
+
+TCPSSL
+
+- 含义：是否为所有 TCP 端口开启 TCPSSL 监听。
+- 格式：`true` 或 `false`
+- 是否支持变更：支持
+
+CertId
+
+- 含义：服务器证书 ID，开启 TCPSSL 时必填。
+- 格式：字符串
 - 是否支持变更：支持
 
 Fixed
@@ -1317,12 +1331,19 @@ AutoNLBs 的增强版本，具备有状态资源管理能力。该插件在 krui
 3. 安全防护类型配置
 4. GameServerSet 删除时可配置 NLB/EIP 保留策略
 
+请安装 NLB 和 EIP Operator 及其 CRD。
+
 #### 网络参数
 
 EipIspTypes
 - 含义：多线路接入的 EIP 运营商线路类型。
 - 格式：逗号分隔的列表。支持的值：BGP、BGP_PRO、ChinaTelecom、ChinaUnicom、ChinaMobile 等。
 - 是否支持变更：不支持
+
+EipBandwidth
+- 含义：新分配的 EIP 带宽，单位为 Mbps。
+- 格式：字符串，例如 `"20"`，默认为 `"5"`。
+- 是否支持变更：不影响已分配的 EIP。
 
 MinPort
 - 含义：NLB 实例 Listener 起始端口号。
@@ -1966,6 +1987,79 @@ networkStatus:
 
 ---
 
+### AmazonWebServices-GlobalAcceleratorCustomRouting
+
+#### 插件名称
+
+`AmazonWebServices-GlobalAcceleratorCustomRouting`
+
+#### Cloud Provider
+
+AmazonWebServices
+
+#### 插件说明
+
+OKG 可通过已有的 AWS Global Accelerator 自定义路由终端节点组，放行发往 Pod IP 和游戏端口的流量。Pod 删除后，OKG 会禁止发往该目标的流量。请先创建加速器、监听器、终端节点组和子网终端节点。建议使用独立的终端节点组，因为控制器启动时可能撤销没有匹配到存活 Pod 的目标的访问权限。
+
+#### 网络参数
+
+CustomRoutingEndpointGroupArn
+- 含义：Global Accelerator 自定义路由终端节点组的 ARN。
+- 格式：字符串，必填。
+
+EndpointId
+- 含义：单子网场景下的子网 ID。
+- 格式：`subnet-aaa`
+
+EndpointIds
+- 含义：多子网场景下使用该参数代替 `EndpointId`，Pod IP 需匹配其中一个子网。
+- 格式：`subnet-aaa=10.0.1.0/24,subnet-bbb=10.0.2.0/24`
+
+GamePort
+- 含义：终端节点组中的游戏服端口。
+- 格式：整数，例如 `7777`。
+
+Protocol
+- 含义：游戏服端口协议。
+- 格式：`UDP`（默认）、`TCP` 或 `TCPUDP`。
+
+Region
+- 含义：Global Accelerator API 客户端使用的 AWS 区域。
+- 格式：字符串，默认 `us-west-2`。
+
+Global Accelerator 在创建终端节点组时生成端口映射，设置 `Fixed` 不会改变这些映射。
+
+#### 插件配置
+
+在 `kruise-game-manager-config` ConfigMap 的 `config.toml` 中，将 `[aws]` 下的 `enable` 设为 `true`。为控制器配置 [Global Accelerator IAM 权限](https://github.com/openkruise/kruise-game/blob/v1.2.0/cloudprovider/amazonswebservices/README-globalaccelerator-customrouting.zh_CN.md)，然后重启控制器。
+
+#### 示例说明
+
+```yaml
+apiVersion: game.kruise.io/v1alpha1
+kind: GameServerSet
+metadata:
+  name: game
+spec:
+  replicas: 1
+  gameServerTemplate:
+    spec:
+      containers:
+        - name: game
+          image: example.com/game:v1
+  network:
+    networkType: AmazonWebServices-GlobalAcceleratorCustomRouting
+    networkConf:
+      - name: CustomRoutingEndpointGroupArn
+        value: "arn:aws:globalaccelerator::123456789012:accelerator/abcd1234/listener/5678/endpoint-group/9012"
+      - name: EndpointId
+        value: "subnet-0a1b2c3d"
+      - name: GamePort
+        value: "7777"
+      - name: Protocol
+        value: "UDP"
+```
+
 ### TencentCloud-CLB
 
 #### 插件名称
@@ -2274,6 +2368,105 @@ networkStatus:
 ```
 
 ---
+
+### HwCloud-Multi-ELBs
+
+#### 插件名称
+
+`HwCloud-Multi-ELBs`
+
+#### Cloud Provider
+
+HwCloud
+
+#### 插件说明
+
+HwCloud-Multi-ELBs 通过多个华为云 ELB 实例对外暴露同一个游戏服。OKG 为每个选中的 ELB 实例创建一个 Service。
+
+#### 网络参数
+
+ElbIdNames
+- 含义：ELB 实例 ID 和名称，每个名称对应的实例数量需一致。
+- 格式：`elbId1/name1,elbId2/name2`
+
+PortProtocols
+- 含义：Pod 暴露的端口及协议。
+- 格式：`port1/protocol1,port2/protocol2`
+
+Fixed
+- 含义：同名 Pod 重建时保留 ELB 和端口映射。
+- 格式：`true` 或 `false`，默认 `false`。
+
+ExternalTrafficPolicyType
+- 含义：生成的 Service 的外部流量策略。
+- 格式：`Cluster`（默认）或 `Local`。
+
+AllocateLoadBalancerNodePorts
+- 含义：是否为 LoadBalancer Service 分配 NodePort。
+- 格式：`true` 或 `false`，默认 `false`。
+
+AllocatePolicy
+- 含义：为新的端口分配选择 ELB 实例组。
+- 格式：`default` 选择首个空闲端口足够的组，`balanced` 选择空闲端口最多的组。默认 `default`。
+
+ElbClass
+- 含义：传给华为云 CCM 的 ELB 类型。
+- 格式：字符串，默认 `performance`（独享型 ELB）。
+
+ReadinessGate
+- 含义：为 Pod 添加 ELB 后端健康状态的就绪门控。适用于 CCE Turbo 直通独享型 ELB 的场景。
+- 格式：`true` 或 `false`，默认 `false`。
+
+LBHealthCheckFlag
+- 含义：是否开启 ELB 健康检查。
+- 格式：`on`（默认）或 `off`。
+
+LBHealthCheckConfig
+- 含义：在 LBHealthCheckFlag 为 on 时使用的健康检查配置。每项的 `pod_target_port` 必须匹配 `PortProtocols` 中的端口和协议，OKG 会将其转换为分配到的 Service 端口。
+- 格式：JSON 数组字符串，例如 `[{"pod_target_port":"TCP:7777","protocol":"tcp"}]`。
+
+UserDefine
+- 含义：附加到 Service 的华为云 CCM 注解。OKG 会跳过受保护的注解键。
+- 格式：JSON 对象字符串，键和值均为字符串。
+
+#### 插件配置
+
+启用华为云时，在 `kruise-game-manager-config` 中将 `[hwcloud]` 下的 `enable` 设为 `true`，然后重启控制器。升级自定义 `config.toml` 时，请保留 `[hwcloud.elb]` 并配置以下两个 CCE 端口范围。即使只用一种 ELB 插件，控制器也会校验全部三个范围。
+
+```toml
+[hwcloud.cce.elb]
+min_port = 32768
+max_port = 65535
+block_ports = []
+
+[hwcloud.cce.multi-elb]
+min_port = 32700
+max_port = 65535
+block_ports = []
+```
+
+#### 示例说明
+
+```yaml
+apiVersion: game.kruise.io/v1alpha1
+kind: GameServerSet
+metadata:
+  name: game
+spec:
+  replicas: 1
+  gameServerTemplate:
+    spec:
+      containers:
+        - name: game
+          image: example.com/game:v1
+  network:
+    networkType: HwCloud-Multi-ELBs
+    networkConf:
+      - name: ElbIdNames
+        value: "elb-aaa/line-a,elb-bbb/line-b"
+      - name: PortProtocols
+        value: "7777/UDP"
+```
 
 ### HwCloud-ELB
 

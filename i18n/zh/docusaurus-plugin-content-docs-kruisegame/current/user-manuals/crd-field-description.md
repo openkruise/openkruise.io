@@ -101,6 +101,28 @@ type RollingUpdateStatefulSetStrategy struct {
 	
     // 游戏服在更新后多久被视为准备就绪，默认为0，最大值为300。
     MinReadySeconds *int32 `json:"minReadySeconds,omitempty"`
+
+    // 根据自定义服务质量的观测结果控制更新何时继续。可选。
+    CompletionPolicy *UpdateCompletionPolicy `json:"completionPolicy,omitempty"`
+}
+
+type UpdateCompletionPolicy struct {
+    // 接受未变化且匹配的条件前的等待时间，单位为秒。
+    // 控制器确认 Pod 更新完成且被探测的容器已启动后开始计时。
+    // 省略时按探针配置计算观察窗口。新的匹配结果可提前通过。
+    // 窗口结束时仍要求所有条件匹配。显式设置时最小值为 1。
+    ObservationWindowSeconds *int32 `json:"observationWindowSeconds,omitempty"`
+    // 必须全部匹配的条件列表，至少填写一项。
+    ServiceQualities []ServiceQualityCompletionCondition `json:"serviceQualities"`
+}
+
+type ServiceQualityCompletionCondition struct {
+    // 引用 spec.serviceQualities 中定义的探针名称。
+    Name string `json:"name"`
+    // 期望的探针条件状态。true 匹配 True，false 匹配 False。
+    State bool `json:"state"`
+    // 期望的探针输出。省略时仅检查 State。
+    Result string `json:"result,omitempty"`
 }
 
 type InPlaceUpdateStrategy struct {
@@ -240,6 +262,23 @@ type GameServerSetStatus struct {
 
     // LabelSelector 是标签选择器，用于查询应与 HPA 使用的副本数相匹配的游戏服。
     LabelSelector string `json:"labelSelector,omitempty"`
+
+    // 最近一次由自定义服务质量控制的更新进度。可选。
+    UpdateProgress *GameServerSetUpdateProgress `json:"updateProgress,omitempty"`
+
+    // 描述当前更新状态的条件列表。可选。
+    Conditions []metav1.Condition `json:"conditions,omitempty"`
+}
+
+type GameServerSetUpdateProgress struct {
+    // 启动本次更新时的 GameServerSet generation。
+    UpdateGeneration int64 `json:"updateGeneration"`
+    // 已更新且满足自定义服务质量条件的副本数。
+    CompletedReplicas int32 `json:"completedReplicas,omitempty"`
+    // 已放行更新、尚未通过自定义服务质量观测的副本数。
+    PendingCompletionReplicas int32 `json:"pendingCompletionReplicas,omitempty"`
+    // 控制器记录本次更新开始的时间。
+    StartedAt metav1.Time `json:"startedAt"`
 }
 ```
 
